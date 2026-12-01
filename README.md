@@ -95,8 +95,9 @@ centralised in `assets/data.js` so they are easy to correct.
 4. **Date ranges are inclusive and weekday-aligned.** Each lesson carries `from`/`to`
    dates; occurrences are generated on the lesson's weekday inside that range, filtered by
    parity. This is why the Methodology lecture runs through 22.11 (including the week
-   16.11–22.11), the Methodology practical starts on 30.11, and the week 23.11–29.11 has
-   a one-off consultation on Tuesday 24.11 instead of the Monday practical.
+   16.11–22.11), the Methodology practical resumes on 07.12, and the weeks 23.11–29.11
+   and 30.11–06.12 have a one-off Tuesday consultation (24.11 and 01.12) instead of the
+   Monday practical.
 5. **Н1 course split** as described above. The source table has one `Н1` column covering
    both cohorts, so the split follows the parenthetical notes in the header rather than a
    separate column.
