@@ -37,6 +37,12 @@
     </div>
   </header>
 
+  <div class="airstatus is-checking" id="airStatus" role="status" aria-live="polite">
+    <span class="airstatus__dot" aria-hidden="true"></span>
+    <span class="airstatus__label">Перевіряємо стан тривог…</span>
+    <span class="airstatus__time" aria-hidden="true"></span>
+  </div>
+
   <main>
     <section class="hero">
       <div class="hero__glow" aria-hidden="true"></div>
@@ -162,5 +168,6 @@
   <script src="assets/dates.js"></script>
   <script src="assets/calendar.js"></script>
   <script src="assets/app.js"></script>
+  <script src="assets/live-alerts.js"></script>
 </body>
 </html>

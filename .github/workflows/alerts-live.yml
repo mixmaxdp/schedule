@@ -1,0 +1,69 @@
+name: Alerts (live snapshot)
+
+# Публікує компактний знімок активних тривог у гілку live, звідки сайт
+# читає його без токена. Токен живе лише в секреті ALERTS_TOKEN.
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alerts-live
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the token
+        id: token
+        env:
+          ALERTS_TOKEN: ${{ secrets.ALERTS_TOKEN }}
+        run: |
+          if [ -z "$ALERTS_TOKEN" ]; then
+            echo "::warning::ALERTS_TOKEN is not configured — the live status stays unavailable."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the site
+        if: steps.token.outputs.skip != '1'
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        if: steps.token.outputs.skip != '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build the snapshot
+        if: steps.token.outputs.skip != '1'
+        env:
+          ALERTS_TOKEN: ${{ secrets.ALERTS_TOKEN }}
+        run: node scripts/build-live-alert.mjs "$RUNNER_TEMP/alerts-live.json"
+
+      # Гілка live містить лише один файл і не має історії: сила-пуш
+      # тримає її розмір сталим при 288 запусках на добу.
+      - name: Publish to the live branch
+        if: steps.token.outputs.skip != '1'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          work="$(mktemp -d)"
+          cp "$RUNNER_TEMP/alerts-live.json" "$work/alerts-live.json"
+          cd "$work"
+          git init -q -b live
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add alerts-live.json
+          git commit -qm "chore: live alerts snapshot"
+          git push --force --quiet \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            live:live

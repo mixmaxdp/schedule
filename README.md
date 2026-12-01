@@ -206,10 +206,32 @@ node --test scripts/build-alerts.test.mjs
 `workflow_dispatch`) and commits `assets/alerts.js` only when it changed. `.cache/` is
 git-ignored, so the 11 MB CSV never lands in the repository.
 
-Live status ("alert right now") is intentionally out of scope for this release. It needs an
-`alerts.in.ua` API token and a server-side hop, because no public alert API sends CORS
-headers. The planned follow-up is either a GitHub Action snapshot on a separate branch or a
-Cloudflare Worker proxy.
+Live status ("alert right now") is a separate, deliberately modest release:
+
+- `.github/workflows/alerts-live.yml` polls `api.alerts.in.ua/v1/alerts/active.json` every
+  5 minutes and resolves the alert for **Дніпро** by granularity precedence: `м. Дніпро` →
+  `Дніпровський район` → `Дніпропетровська область`, using the first level that has rows and
+  never mixing levels. The API rarely publishes an oblast row for Dnipropetrovsk, and its
+  hromada rows near the front line stay open for months, so a naive "anything in the oblast"
+  rule would either never fire or always fire. The raion name is also cross-checked against
+  the oblast, because `Дніпровський район` exists in Kyiv too. The result is a single
+  `alerts-live.json`, force-pushed to an orphan `live` branch — one commit, not ~288 a day.
+- The token lives **only** in the repository secret `ALERTS_TOKEN`. The workflow skips with a
+  `::warning::` when the secret is missing, so the page degrades instead of failing, and no
+  token-shaped value is ever committed or shipped to the browser.
+- `assets/live-alerts.js` reads
+  `raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json` (public, CORS `*`, no
+  auth), refreshes every 60 s and when the tab regains focus, and treats a snapshot older
+  than 15 minutes as stale.
+- The strip is a snapshot, not a push channel, and says so: «Тривог немає · станом на 14:32»,
+  «Тривога в Дніпропетровській обл. · з 14:05», «Дані застаріли · оновлено 13:10». An alert
+  still never means a postponement.
+
+One-time setup (GitHub UI; the `gh` CLI is not required):
+
+1. Settings → Secrets and variables → Actions → **New repository secret**.
+2. Name `ALERTS_TOKEN`, value = the alerts.in.ua API token.
+3. Run **Alerts (live snapshot)** once with *Run workflow* to publish the `live` branch.
 
 ## Files
 
@@ -222,15 +244,19 @@ Schedule/
 │   ├── logo-udunt.png    УДУНТ seal, trimmed and scaled for the header chip
 │   ├── data.js           SEMESTER, SLOTS, GROUPS, LESSONS, Zoom/Classroom links
 │   ├── alerts.js         generated air-alert history (do not edit by hand)
+│   ├── live-alerts.js    live status strip: fetches the `live` branch snapshot, 60 s refresh
 │   ├── dates.js          occurrence generation, parity, Ukrainian date formatting
 │   ├── calendar.js       Google/Outlook URLs, .ics builder, Kyiv DST handling
 │   └── app.js            selection state, grid, agenda, modal, hash routing
 ├── scripts/
 │   ├── build-alerts.mjs       CSV → assets/alerts.js generator
-│   └── build-alerts.test.mjs  Node tests for parsing, merging, clipping, splitting
+│   ├── build-alerts.test.mjs  Node tests for parsing, merging, clipping, splitting
+│   ├── build-live-alert.mjs       alerts.in.ua API → live branch snapshot builder
+│   └── build-live-alert.test.mjs  Node tests for oblast filtering, sorting, junk payloads
 ├── source/
 │   └── Розклад_занять_1_семестр_2026_2027_УДХТУ.pdf   original signed timetable
-├── .github/workflows/alerts.yml   daily air-alert data refresh
+├── .github/workflows/alerts.yml   daily air-alert history refresh
+├── .github/workflows/alerts-live.yml   5-minute live snapshot → `live` branch
 └── README.md
 ```
 
@@ -300,3 +326,9 @@ presentation and date arithmetic; `assets/alerts.js` is generated from an extern
   on week 6 (5 cards, method lecture `1 год 55 хв`), the cycle summary `6 із 7 · 4 год 29 хв`,
   absence of markers on a week without data, calendar buttons staying above the fold,
   zero layout shift when picking a date, dark mode and 390 px width.
+- Live status: `node --test scripts/build-live-alert.test.mjs` covers the city → raion →
+  oblast precedence, no mixing of levels, other cities of the same oblast, the same raion
+  name in another oblast, duplicate ids, sorting, unknown alert types and malformed payloads.
+  A headless-browser pass stubs the snapshot endpoint and checks all four states — quiet,
+  active, stale and unreachable — plus the 60 s refresh, the «станом на …» wording and no
+  layout shift when the state changes.
