@@ -8,8 +8,8 @@ window.ALERTS = {
   "source": "Vadimkin/ukrainian-air-raid-sirens-dataset (volunteer / eTryvoga)",
   "sourceUrl": "https://raw.githubusercontent.com/Vadimkin/ukrainian-air-raid-sirens-dataset/main/datasets/volunteer_data_uk.csv",
   "license": "MIT",
-  "updated": "2026-11-30T06:55:27.000Z",
-  "through": "2026-11-30T06:55:27.000Z",
+  "updated": "2026-12-01T14:13:08.000Z",
+  "through": "2026-12-01T14:13:08.000Z",
   "window": [
     "07:00",
     "18:00"
@@ -2266,7 +2266,73 @@ window.ALERTS = {
       ],
       [
         531,
-        536
+        544
+      ],
+      [
+        603,
+        617
+      ],
+      [
+        685,
+        701
+      ],
+      [
+        717,
+        739
+      ],
+      [
+        868,
+        898
+      ],
+      [
+        926,
+        957
+      ],
+      [
+        990,
+        1034
+      ],
+      [
+        1056,
+        1070
+      ]
+    ],
+    "2026-12-01": [
+      [
+        424,
+        431
+      ],
+      [
+        441,
+        446
+      ],
+      [
+        482,
+        487
+      ],
+      [
+        510,
+        521
+      ],
+      [
+        584,
+        595
+      ],
+      [
+        714,
+        731
+      ],
+      [
+        828,
+        846
+      ],
+      [
+        882,
+        923
+      ],
+      [
+        955,
+        974
       ]
     ]
   }
