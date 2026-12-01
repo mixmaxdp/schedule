@@ -225,7 +225,8 @@ Live status ("alert right now") is a separate, deliberately modest release:
   than 15 minutes as stale.
 - The strip is a snapshot, not a push channel, and says so: «Тривог немає · станом на 14:32»,
   «Тривога в Дніпропетровській обл. · з 14:05», «Дані застаріли · оновлено 13:10». An alert
-  still never means a postponement.
+  still never means a postponement. Times are Kyiv wall-clock; viewers whose browser runs in
+  another zone get « за Києвом» appended, so the stamp is not mistaken for local time.
 
 One-time setup (GitHub UI; the `gh` CLI is not required):
 

@@ -48,6 +48,22 @@
   var lastLoad = 0;
   var inFlight = false;
 
+  /* Мітка часу — київська, бо за нею живе розклад. Поза Україною це виглядає
+     як «час із майбутнього», тому таким глядачам додаємо пояснення. */
+  var KYIV_ZONES = [
+    'Europe/Kyiv', 'Europe/Kiev', 'Europe/Uzhgorod',
+    'Europe/Zaporozhye', 'Europe/Simferopol'
+  ];
+  var zoneSuffix = '';
+  try {
+    var viewerZone = global.Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (viewerZone && KYIV_ZONES.indexOf(viewerZone) === -1) {
+      zoneSuffix = ' за Києвом';
+    }
+  } catch (error) {
+    zoneSuffix = '';
+  }
+
   function pad2(value) {
     return String(value).padStart(2, '0');
   }
@@ -63,7 +79,7 @@
   function render(kind, at, customLabel) {
     var view = VIEW[kind] || VIEW.unknown;
     var label = customLabel || view.label;
-    var stamp = at ? view.prefix + at : '';
+    var stamp = at ? view.prefix + at + zoneSuffix : '';
 
     root.className = 'airstatus ' + view.cls;
     labelEl.textContent = label;
