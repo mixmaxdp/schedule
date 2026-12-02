@@ -206,29 +206,59 @@ node --test scripts/build-alerts.test.mjs
 `workflow_dispatch`) and commits `assets/alerts.js` only when it changed. `.cache/` is
 git-ignored, so the 11 MB CSV never lands in the repository.
 
-Live status ("alert right now") is a separate, deliberately modest release:
+Live status ("alert right now") runs on a **Cloudflare Worker cron**, not GitHub Actions:
 
-- `.github/workflows/alerts-live.yml` polls `api.alerts.in.ua/v1/alerts/active.json` every
-  5 minutes and resolves the alert for **Дніпро** by granularity precedence: `м. Дніпро` →
+- `cloudflare/worker.js` polls `api.alerts.in.ua/v1/alerts/active.json` **every minute** and
+  stores one compact snapshot in Workers KV. The API is therefore polled once a minute in
+  total, not once per visitor.
+- The alert for **Дніпро** is resolved by granularity precedence: `м. Дніпро` →
   `Дніпровський район` → `Дніпропетровська область`, using the first level that has rows and
   never mixing levels. The API rarely publishes an oblast row for Dnipropetrovsk, and its
   hromada rows near the front line stay open for months, so a naive "anything in the oblast"
   rule would either never fire or always fire. The raion name is also cross-checked against
-  the oblast, because `Дніпровський район` exists in Kyiv too. The result is a single
-  `alerts-live.json`, force-pushed to an orphan `live` branch — one commit, not ~288 a day.
-- The token lives **only** in the repository secret `ALERTS_TOKEN`. The workflow skips with a
-  `::warning::` when the secret is missing, so the page degrades instead of failing, and no
-  token-shaped value is ever committed or shipped to the browser.
-- `assets/live-alerts.js` reads
-  `raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json` (public, CORS `*`, no
-  auth), refreshes every 60 s and when the tab regains focus, and treats a snapshot older
-  than 15 minutes as stale.
+  the oblast, because `Дніпровський район` exists in Kyiv too. That filtering lives in
+  `shared/alerts-snapshot.mjs`, which the CLI builder and the Worker both import.
+- The token lives **only** as the Worker secret `ALERTS_TOKEN`. It never appears in the
+  repository, in the KV value, or in a response body. `scripts/worker.test.mjs` asserts the
+  token is absent from the JSON the browser receives.
+- KV holds `{ checkedAt, snapshot }`. A write happens only when the alert set actually changed
+  (the `generated` and `checkedAt` fields are ignored when comparing) or when 5 minutes have
+  passed, so the free tier is not flooded and `checkedAt` stays proof that the cron is alive.
+  If alerts.in.ua fails, KV is left untouched: the last good snapshot keeps being served and
+  the page's own 15-minute staleness rule labels it honestly.
+- Responses carry `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=30`.
+  `GET /` and `GET /health` report whether the secret and the KV binding are wired up.
+- `assets/live-alerts.js` tries the Worker URL first and falls back to the old
+  `raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json` mirror, refreshes every
+  60 s and when the tab regains focus, and treats a snapshot older than 15 minutes as stale.
 - The strip is a snapshot, not a push channel, and says so: «Тривог немає · станом на 14:32»,
-  «Тривога в Дніпропетровській обл. · з 14:05», «Дані застаріли · оновлено 13:10». An alert
-  still never means a postponement. Times are Kyiv wall-clock; viewers whose browser runs in
-  another zone get « за Києвом» appended, so the stamp is not mistaken for local time.
+  «Тривога в Дніпрі · з 14:05», «Тривога в Дніпровському районі · з 14:05», «Дані застаріли ·
+  оновлено 13:10». An alert still never means a postponement. Times are Kyiv wall-clock;
+  viewers whose browser runs in another zone get « за Києвом» appended, so the stamp is not
+  mistaken for local time.
 
-One-time setup (GitHub UI; the `gh` CLI is not required):
+One-time Worker setup (Cloudflare account, `npx wrangler` — nothing is installed globally):
+
+```bash
+cd cloudflare
+npx wrangler login
+npx wrangler kv namespace create ALERTS   # copy the printed id into wrangler.toml
+npx wrangler secret put ALERTS_TOKEN      # paste the alerts.in.ua token
+npx wrangler deploy                       # prints https://udhtu-alerts.<subdomain>.workers.dev
+```
+
+Then paste that URL plus `/alerts.json` into `CONFIG.workerUrl` in `assets/live-alerts.js`.
+Until it is filled in, the strip keeps using the `live`-branch mirror, so the page never goes
+blank — it just shows older data with a visible timestamp. Verify with
+`curl -s https://<worker>/alerts.json | head` after the first cron tick (up to a minute), and
+`curl -s https://<worker>/health` to confirm `configured` and `storage` are both `true`.
+
+The old `.github/workflows/alerts-live.yml` (5-minute cron, force-push to the orphan `live`
+branch) stays only as that mirror. It can be deleted together with the `live` branch and the
+`ALERTS_TOKEN` Actions secret once the Worker has served a full day without a stale reading.
+Keep `.github/workflows/alerts.yml` — the history refresh is unrelated.
+
+One-time setup for the mirror (GitHub UI; the `gh` CLI is not required):
 
 1. Settings → Secrets and variables → Actions → **New repository secret**.
 2. Name `ALERTS_TOKEN`, value = the alerts.in.ua API token.
@@ -245,19 +275,25 @@ Schedule/
 │   ├── logo-udunt.png    УДУНТ seal, trimmed and scaled for the header chip
 │   ├── data.js           SEMESTER, SLOTS, GROUPS, LESSONS, Zoom/Classroom links
 │   ├── alerts.js         generated air-alert history (do not edit by hand)
-│   ├── live-alerts.js    live status strip: fetches the `live` branch snapshot, 60 s refresh
+│   ├── live-alerts.js    live status strip: Worker snapshot with mirror fallback, 60 s refresh
 │   ├── dates.js          occurrence generation, parity, Ukrainian date formatting
 │   ├── calendar.js       Google/Outlook URLs, .ics builder, Kyiv DST handling
 │   └── app.js            selection state, grid, agenda, modal, hash routing
+├── shared/
+│   └── alerts-snapshot.mjs    city → raion → oblast resolution shared by CLI and Worker
+├── cloudflare/
+│   ├── worker.js              cron + KV live snapshot, CORS JSON, health endpoint
+│   └── wrangler.toml          Worker name, 1-minute cron, KV binding
 ├── scripts/
 │   ├── build-alerts.mjs       CSV → assets/alerts.js generator
 │   ├── build-alerts.test.mjs  Node tests for parsing, merging, clipping, splitting
-│   ├── build-live-alert.mjs       alerts.in.ua API → live branch snapshot builder
-│   └── build-live-alert.test.mjs  Node tests for oblast filtering, sorting, junk payloads
+│   ├── build-live-alert.mjs       alerts.in.ua API → snapshot file (mirror builder)
+│   ├── build-live-alert.test.mjs  Node tests for oblast filtering, sorting, junk payloads
+│   └── worker.test.mjs            Node tests for KV caching, heartbeat, fallback, CORS
 ├── source/
 │   └── Розклад_занять_1_семестр_2026_2027_УДХТУ.pdf   original signed timetable
 ├── .github/workflows/alerts.yml   daily air-alert history refresh
-├── .github/workflows/alerts-live.yml   5-minute live snapshot → `live` branch
+├── .github/workflows/alerts-live.yml   transitional 5-minute mirror → `live` branch
 └── README.md
 ```
 
@@ -330,6 +366,11 @@ presentation and date arithmetic; `assets/alerts.js` is generated from an extern
 - Live status: `node --test scripts/build-live-alert.test.mjs` covers the city → raion →
   oblast precedence, no mixing of levels, other cities of the same oblast, the same raion
   name in another oblast, duplicate ids, sorting, unknown alert types and malformed payloads.
+  `node --test scripts/worker.test.mjs` covers the Worker contract: cold-cache live build,
+  KV hit without an upstream call, no write inside the heartbeat window, heartbeat rewrite,
+  immediate adoption of a changed alert set, last-good snapshot after an upstream failure,
+  503 when nothing is stored, CORS preflight, 405, health/404, running without a KV binding,
+  and the token never appearing in a response body.
   A headless-browser pass stubs the snapshot endpoint and checks all four states — quiet,
   active, stale and unreachable — plus the 60 s refresh, the «станом на …» wording and no
   layout shift when the state changes.

@@ -1,17 +1,23 @@
 /* Живий стан повітряних тривог.
-   Знімок готує .github/workflows/alerts-live.yml і публікує у гілку live,
-   тому токен alerts.in.ua ніколи не потрапляє в браузер.
+   Знімок готує Cloudflare Worker (cloudflare/worker.js): його cron щохвилини
+   опитує alerts.in.ua і кладе результат у KV. Токен живе лише як секрет
+   Worker'а, тому в браузер він не потрапляє.
+   Резервне дзеркало — гілка live (застарілий, але чесний знімок).
    Тривога інформаційна: заняття проходять онлайн, перенесення вона не означає. */
 (function (global) {
   'use strict';
 
   var CONFIG = {
-    url: 'https://raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json',
+    /* Адреса Worker'а після `npx wrangler deploy`, наприклад
+       'https://udhtu-alerts.<субдомен>.workers.dev/alerts.json'.
+       Порожній рядок означає «використовувати лише дзеркало». */
+    workerUrl: '',
+    mirrorUrl: 'https://raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json',
     refreshMs: 60 * 1000,
     staleMs: 15 * 60 * 1000,
     timeoutMs: 8000,
-    title: 'Дані: alerts.in.ua / eTryvoga, рівень області. Тривога не означає ' +
-      'перенесення — заняття проходять онлайн.'
+    title: 'Дані: alerts.in.ua / eTryvoga, рівень міста, району або області. ' +
+      'Тривога не означає перенесення — заняття проходять онлайн.'
   };
 
   var VIEW = {
@@ -23,10 +29,13 @@
   };
 
   /* Знімок каже, який саме рівень спрацював: місто, район чи область. */
+  var AREA_LABELS = {
+    'м. Дніпро': 'Тривога в Дніпрі',
+    'Дніпровський район': 'Тривога в Дніпровському районі'
+  };
+
   function activeLabel(area) {
-    return area === 'м. Дніпро'
-      ? 'Тривога в Дніпрі'
-      : 'Тривога в Дніпропетровській обл.';
+    return AREA_LABELS[area] || 'Тривога в Дніпропетровській обл.';
   }
 
   var clockFormat = null;
@@ -91,30 +100,43 @@
       lastKind = kind;
       root.setAttribute('aria-label', label + (stamp ? ' · ' + stamp : ''));
     }
+
+    return kind;
   }
 
+  /* Повертає true, якщо знімок придатний: тоді наступне джерело не потрібне. */
   function apply(data) {
-    if (!data || typeof data !== 'object') return render('unknown');
+    if (!data || typeof data !== 'object') {
+      render('unknown');
+      return false;
+    }
 
     var generated = new Date(data.generated);
-    if (isNaN(generated.getTime())) return render('unknown');
+    if (isNaN(generated.getTime())) {
+      render('unknown');
+      return false;
+    }
 
     if (Date.now() - generated.getTime() > CONFIG.staleMs) {
-      return render('stale', clock(data.generated));
+      render('stale', clock(data.generated));
+      return true;
     }
 
     var rows = Array.isArray(data.alerts) ? data.alerts : [];
     if (data.active && rows.length) {
-      return render('active', clock(rows[0].started), activeLabel(data.area));
+      render('active', clock(rows[0].started), activeLabel(data.area));
+      return true;
     }
 
-    return render('quiet', clock(data.generated));
+    render('quiet', clock(data.generated));
+    return true;
   }
 
-  function load() {
-    if (inFlight || typeof global.fetch !== 'function') return;
-    inFlight = true;
+  function sources() {
+    return [CONFIG.workerUrl, CONFIG.mirrorUrl].filter(Boolean);
+  }
 
+  function fetchOnce(url) {
     var controller = null;
     if (typeof global.AbortController === 'function') {
       controller = new global.AbortController();
@@ -123,7 +145,7 @@
       if (controller) controller.abort();
     }, CONFIG.timeoutMs);
 
-    global.fetch(CONFIG.url + '?t=' + Date.now(), {
+    return global.fetch(url + '?t=' + Date.now(), {
       cache: 'no-store',
       signal: controller ? controller.signal : undefined
     })
@@ -131,12 +153,37 @@
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
       })
-      .then(apply)
+      .then(function (value) {
+        global.clearTimeout(timer);
+        return value;
+      }, function (error) {
+        global.clearTimeout(timer);
+        throw error;
+      });
+  }
+
+  /* Worker — свіжий шлях, дзеркало — резервний. Пробуємо по черзі, щоб збій
+     одного джерела не залишав смугу порожньою. */
+  function loadFrom(list, index) {
+    if (index >= list.length) return Promise.reject(new Error('no sources'));
+
+    return fetchOnce(list[index]).then(function (data) {
+      if (apply(data)) return true;
+      return loadFrom(list, index + 1);
+    }, function () {
+      return loadFrom(list, index + 1);
+    });
+  }
+
+  function load() {
+    if (inFlight || typeof global.fetch !== 'function') return;
+    inFlight = true;
+
+    loadFrom(sources(), 0)
       .catch(function () {
         render('unknown');
       })
       .then(function () {
-        global.clearTimeout(timer);
         inFlight = false;
         lastLoad = Date.now();
       });

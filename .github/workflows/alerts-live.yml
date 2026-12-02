@@ -2,6 +2,11 @@ name: Alerts (live snapshot)
 
 # Публікує компактний знімок активних тривог у гілку live, звідки сайт
 # читає його без токена. Токен живе лише в секреті ALERTS_TOKEN.
+#
+# Перехідний шлях: основний знімок тепер готує Cloudflare Worker
+# (cloudflare/worker.js, cron щохвилини). Цей workflow лишається резервним
+# дзеркалом, поки assets/live-alerts.js не має заповненого CONFIG.workerUrl.
+# Після добової перевірки Worker'а його разом із гілкою live можна видалити.
 
 on:
   schedule:

@@ -1,0 +1,21 @@
+name = "udhtu-alerts"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Публічна адреса: https://udhtu-alerts.<ваш-субдомен>.workers.dev
+workers_dev = true
+
+# Cron Worker'а: щохвилини опитує alerts.in.ua і кладе знімок у KV.
+# Відвідувачі читають уже готовий JSON, тому API не бачить кожного з них.
+[triggers]
+crons = ["* * * * *"]
+
+# Токен сюди НЕ записується. Один раз після створення namespace:
+#   npx wrangler secret put ALERTS_TOKEN
+[[kv_namespaces]]
+binding = "ALERTS"
+# Замініть на id з виводу `npx wrangler kv namespace create ALERTS`.
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[observability]
+enabled = true

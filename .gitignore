@@ -153,3 +153,6 @@ vite.config.ts.timestamp-*
 
 # Air-alert CSV cache (see scripts/build-alerts.mjs)
 .cache/
+
+# Cloudflare Wrangler state (cloudflare/)
+.wrangler/
