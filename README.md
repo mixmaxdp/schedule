@@ -222,10 +222,12 @@ Live status ("alert right now") runs on a **Cloudflare Worker cron**, not GitHub
   repository, in the KV value, or in a response body. `scripts/worker.test.mjs` asserts the
   token is absent from the JSON the browser receives.
 - KV holds `{ checkedAt, snapshot }`. A write happens only when the alert set actually changed
-  (the `generated` and `checkedAt` fields are ignored when comparing) or when 5 minutes have
-  passed, so the free tier is not flooded and `checkedAt` stays proof that the cron is alive.
-  If alerts.in.ua fails, KV is left untouched: the last good snapshot keeps being served and
-  the page's own 15-minute staleness rule labels it honestly.
+  (the `generated` and `checkedAt` fields are ignored when comparing) or every 3 minutes
+  otherwise — about 480 writes a day, well inside the free tier. Every write also refreshes
+  `generated`, because that field is the «станом на» the strip displays: keeping it frozen
+  during a quiet period would make a live, freshly checked snapshot announce itself as stale
+  after 15 minutes. If alerts.in.ua fails, KV is left untouched: the last good snapshot keeps
+  being served and the page's own 15-minute staleness rule labels it honestly.
 - Responses carry `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=30`.
   `GET /` and `GET /health` report whether the secret and the KV binding are wired up.
 - `assets/live-alerts.js` reads `https://udhtu-alerts.mixmaxdp.workers.dev/alerts.json` and

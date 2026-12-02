@@ -23,9 +23,12 @@ const API_URL = 'https://api.alerts.in.ua/v1/alerts/active.json';
    тому кожне оновлення — це один запис у KV. */
 const STATE_KEY = 'dnipro';
 
-/* Переписуємо KV навіть без змін раз на 5 хвилин, щоб `checked` лишався
-   доказом, що cron живий, а не застиг на вчорашньому стані. */
-const HEARTBEAT_MS = 5 * 60 * 1000;
+/* Переписуємо KV навіть без змін раз на 3 хвилини. Це не марна робота: `generated`
+   означає «на який момент дані перевірені», і саме його показує сайт. Без такого
+   запису тихий період заморожує мітку часу, і клієнт через 15 хвилин помилково
+   малює «Дані застаріли», хоча cron щохвилини бачить той самий спокій.
+   480 записів на добу вкладаються у безкоштовні 1000. */
+const HEARTBEAT_MS = 3 * 60 * 1000;
 
 const CLIENT_MAX_AGE = 30;
 
@@ -98,7 +101,7 @@ async function fetchSnapshot(token, fetchImpl, generated) {
 }
 
 /**
- * Опитує API і, якщо стан змінився (або минуло 5 хвилин), оновлює KV.
+ * Опитує API і, якщо стан змінився (або минуло 3 хвилини), оновлює KV.
  * Кидає помилку, якщо секрет не заданий або upstream недоступний — виклик
  * вирішує, що робити: `scheduled` просто логує, `fetch` віддає старий знімок.
  */
@@ -125,13 +128,13 @@ export async function refreshSnapshot(env = {}, deps = {}) {
     return { snapshot: previous.snapshot, checkedAt: previous.checkedAt, wrote: false };
   }
 
-  /* Без змін зберігаємо старий `generated`: він означає «коли дані отримано»,
-     і саме цей час показує сайт. */
-  const nextSnapshot = changed ? snapshot : previous.snapshot;
-  const state = { checkedAt: generated, snapshot: nextSnapshot };
+  /* Пишемо свіжий знімок навіть коли тривог не побільшало: `generated` — це
+     «станом на», і після перевірки він має дорівнювати часу перевірки, інакше
+     сайт показує стару мітку й сам себе оголошує застарілим. */
+  const state = { checkedAt: generated, snapshot };
   await writeState(store, state);
 
-  return { snapshot: nextSnapshot, checkedAt: generated, wrote: true };
+  return { snapshot, checkedAt: generated, wrote: true };
 }
 
 function ageHeaders(state) {

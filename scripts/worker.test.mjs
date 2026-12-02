@@ -130,20 +130,51 @@ test('is a no-op while the state is unchanged inside the heartbeat window', asyn
   assert.equal(store.writes, 1);
 });
 
-test('rewrites the state on heartbeat so liveness stays visible', async () => {
+test('rewrites the state on heartbeat so the timestamp stays honest', async () => {
   const store = fakeStore();
   await refreshSnapshot(env(), { store, fetchImpl: upstream([cityAlert()]), now: () => T0 });
 
   const beat = await refreshSnapshot(env(), {
     store,
     fetchImpl: upstream([cityAlert()]),
-    now: () => T0 + 6 * MINUTE
+    now: () => T0 + 4 * MINUTE
   });
 
   assert.equal(beat.wrote, true);
-  assert.equal(beat.checkedAt, '2026-12-02T09:06:00.000Z');
-  assert.equal(beat.snapshot.generated, '2026-12-02T09:00:00.000Z');
+  assert.equal(beat.checkedAt, '2026-12-02T09:04:00.000Z');
+  /* `generated` — це «станом на»: після перевірки він мусить оновитися, інакше
+     тихий період показує стару мітку й смуга сама себе оголошує застарілою. */
+  assert.equal(beat.snapshot.generated, '2026-12-02T09:04:00.000Z');
+  assert.deepEqual(beat.snapshot.alerts, [
+    {
+      type: 'air_raid',
+      label: 'Повітряна тривога',
+      level: 'red',
+      started: '2026-12-02T08:42:00.000Z'
+    }
+  ]);
   assert.equal(store.writes, 2);
+});
+
+test('a served quiet snapshot never looks stale while the cron is alive', async () => {
+  const store = fakeStore();
+  const envWithStore = env();
+
+  /* 12 хвилин тиші: три серцебиття, жодної зміни тривог. */
+  for (let minute = 0; minute <= 12; minute += 3) {
+    await refreshSnapshot(envWithStore, {
+      store, fetchImpl: upstream([]), now: () => T0 + minute * MINUTE
+    });
+  }
+
+  const response = await handleAlertsRequest(get(), envWithStore, {
+    store, now: () => T0 + 12 * MINUTE
+  });
+  const body = await response.json();
+
+  assert.equal(body.active, false);
+  assert.equal(body.generated, '2026-12-02T09:12:00.000Z');
+  assert.ok(T0 + 12 * MINUTE - Date.parse(body.generated) < 15 * MINUTE);
 });
 
 test('adopts a changed alert set immediately', async () => {
