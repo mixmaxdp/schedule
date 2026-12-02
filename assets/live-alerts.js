@@ -8,10 +8,9 @@
   'use strict';
 
   var CONFIG = {
-    /* Адреса Worker'а після `npx wrangler deploy`, наприклад
-       'https://udhtu-alerts.<субдомен>.workers.dev/alerts.json'.
+    /* Cloudflare Worker: cron щохвилини оновлює знімок у KV.
        Порожній рядок означає «використовувати лише дзеркало». */
-    workerUrl: '',
+    workerUrl: 'https://udhtu-alerts.mixmaxdp.workers.dev/alerts.json',
     mirrorUrl: 'https://raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json',
     refreshMs: 60 * 1000,
     staleMs: 15 * 60 * 1000,

@@ -15,7 +15,7 @@ crons = ["* * * * *"]
 [[kv_namespaces]]
 binding = "ALERTS"
 # Замініть на id з виводу `npx wrangler kv namespace create ALERTS`.
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "2d546396c998493b8f8ba0f4f3693647"
 
 [observability]
 enabled = true

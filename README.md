@@ -228,9 +228,10 @@ Live status ("alert right now") runs on a **Cloudflare Worker cron**, not GitHub
   the page's own 15-minute staleness rule labels it honestly.
 - Responses carry `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=30`.
   `GET /` and `GET /health` report whether the secret and the KV binding are wired up.
-- `assets/live-alerts.js` tries the Worker URL first and falls back to the old
-  `raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json` mirror, refreshes every
-  60 s and when the tab regains focus, and treats a snapshot older than 15 minutes as stale.
+- `assets/live-alerts.js` reads `https://udhtu-alerts.mixmaxdp.workers.dev/alerts.json` and
+  falls back to the old `raw.githubusercontent.com/mixmaxdp/schedule/live/alerts-live.json`
+  mirror if the Worker is unreachable. It refreshes every 60 s and when the tab regains
+  focus, and treats a snapshot older than 15 minutes as stale.
 - The strip is a snapshot, not a push channel, and says so: «Тривог немає · станом на 14:32»,
   «Тривога в Дніпрі · з 14:05», «Тривога в Дніпровському районі · з 14:05», «Дані застаріли ·
   оновлено 13:10». An alert still never means a postponement. Times are Kyiv wall-clock;
@@ -244,14 +245,23 @@ cd cloudflare
 npx wrangler login
 npx wrangler kv namespace create ALERTS   # copy the printed id into wrangler.toml
 npx wrangler secret put ALERTS_TOKEN      # paste the alerts.in.ua token
-npx wrangler deploy                       # prints https://udhtu-alerts.<subdomain>.workers.dev
+npx wrangler deploy                       # prints https://udhtu-alerts.mixmaxdp.workers.dev
 ```
 
-Then paste that URL plus `/alerts.json` into `CONFIG.workerUrl` in `assets/live-alerts.js`.
-Until it is filled in, the strip keeps using the `live`-branch mirror, so the page never goes
-blank — it just shows older data with a visible timestamp. Verify with
-`curl -s https://<worker>/alerts.json | head` after the first cron tick (up to a minute), and
-`curl -s https://<worker>/health` to confirm `configured` and `storage` are both `true`.
+`CONFIG.workerUrl` in `assets/live-alerts.js` already points at
+`https://udhtu-alerts.mixmaxdp.workers.dev/alerts.json`. Only change it if the Worker is
+renamed or moved to another account subdomain; if it is empty or unreachable, the strip keeps
+using the `live`-branch mirror, so the page never goes blank — it just shows older data with a
+visible timestamp. Verify with:
+
+```bash
+curl -s https://udhtu-alerts.mixmaxdp.workers.dev/alerts.json
+curl -s https://udhtu-alerts.mixmaxdp.workers.dev/health   # configured + storage must be true
+```
+
+The first request after `wrangler deploy` may need a minute for the first cron tick and for
+the new `*.mixmaxdp.workers.dev` certificate; until then TLS can abort the handshake and the
+site falls back to the mirror.
 
 The old `.github/workflows/alerts-live.yml` (5-minute cron, force-push to the orphan `live`
 branch) stays only as that mirror. It can be deleted together with the `live` branch and the
