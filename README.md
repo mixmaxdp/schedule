@@ -84,20 +84,18 @@ These are the judgement calls made while digitising the PDF. They are deliberate
 centralised in `assets/data.js` so they are easy to correct.
 
 1. **Two-hour classes are one pair.** A cell that says `2 години` is rendered as a single
-   80-minute pair. For example, Monday `Методологія (практичні, 2 години)` is `11:00–12:20`.
+   80-minute pair. For example Tuesday `Методологія (практичні, 2 години)` is `11:00–12:20`.
 2. **The four-hour lecture is two pairs.** Tuesday `Методологія (лекції 4 години)` is
-   `11:00–14:20`, i.e. `11:00–12:20` and `13:00–14:20` back to back. The one-off
-   consultation on 24.11 reuses the same slot and length.
+   `11:00–14:20`, i.e. `11:00–12:20` and `13:00–14:20` back to back. It runs through 17.11.
 3. **Parity weeks.** The semester starts on Monday **05.10.2026** and that week is
    **знаменник** (denominator). Weeks alternate: знаменник, чисельник, знаменник, …
    Only the IT lab is parity-bound (`знаменник`), so its dates are
    06.10, 20.10, 03.11, 17.11, 01.12, 15.12.
 4. **Date ranges are inclusive and weekday-aligned.** Each lesson carries `from`/`to`
    dates; occurrences are generated on the lesson's weekday inside that range, filtered by
-   parity. This is why the Methodology lecture runs through 22.11 (including the week
-   16.11–22.11), the Methodology practical resumes on 07.12, and the weeks 23.11–29.11
-   and 30.11–06.12 have a one-off Tuesday consultation (24.11 and 01.12) instead of the
-   Monday practical.
+   parity. The Methodology lecture runs through 22.11. From 24.11 the practical moved to
+   Tuesdays `11:00–12:20`; the former 24.11 and 01.12 consultations are now regular
+   two-hour practicals, so the cycle runs weekly on 24.11, 01.12, 08.12, 15.12 and 22.12.
 5. **Н1 course split** as described above. The source table has one `Н1` column covering
    both cohorts, so the split follows the parenthetical notes in the header rather than a
    separate column.
@@ -123,9 +121,8 @@ centralised in `assets/data.js` so they are easy to correct.
 - Grid cards show the full class type (`Лекція`, `Практичні`, `Семінар`,
   `Лабораторні`, `Консультація`) on one line, and a short cadence badge in the footer
   (`щотиж.`, `чис.`, `знам.`) with the full word in its tooltip. A one-off lesson
-  (for example the 24.11 consultation) shows «однораз.» / «Одноразово» instead of a
-  weekly cadence. The agenda and modal keep the full badges (`Щотижня`, `Чисельник`,
-  `Знаменник`).
+  (if one is added) shows «однораз.» / «Одноразово» instead of a weekly cadence.
+  The agenda and modal keep the full badges (`Щотижня`, `Чисельник`, `Знаменник`).
 - Choosing a chip scrolls to the result with an offset equal to the sticky header
   height, so the specialty summary cards stay fully visible instead of hiding under
   the header. Opening a link with `#CODE` deliberately does not scroll.
@@ -405,7 +402,7 @@ white = shared by both. The Tuesday 16:00 slot is split — ДМетІ on the nu
   desktop grid, mobile agenda, dark mode and print styles.
 - Week navigation is covered by a headless-browser run: first/last week bounds, all 12
   week headings and parity labels, in-week filtering (biweekly lab, lecture ending
-  22.11, practical starting 23.11), «Сьогодні» reset, agenda on a 390 px viewport,
+  22.11, Tuesday practical from 24.11), «Сьогодні» reset, agenda on a 390 px viewport,
   dark mode, no horizontal overflow down to 390 px, and a whole-semester `.ics` export
   that stays unchanged while browsing weeks.
 - The `.ics` builder is validated with `ical.js`: every cycle is one series with the exact

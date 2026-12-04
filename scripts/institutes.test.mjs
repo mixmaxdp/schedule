@@ -164,3 +164,35 @@ test('спільні пари однакові в обох ННІ', () => {
     }
   }
 });
+
+test('УДХТУ: практичні Веліченка — щовівторка з 24.11, 2 години', () => {
+  const data = dataOf('udhtu');
+  const practicals = data.LESSONS.filter((lesson) =>
+    lesson.subject === 'Методологія і планування наукових досліджень' &&
+    lesson.teacher === 'Веліченко Олександр Борисович' &&
+    lesson.type === 'practical');
+
+  assert.equal(practicals.length, 1, 'має бути одне повторюване практичне');
+  const [lesson] = practicals;
+  assert.equal(lesson.day, 2, 'вівторок');
+  assert.equal(lesson.start, '11:00');
+  assert.equal(lesson.end, '12:20');
+  assert.equal(lesson.hours, 2);
+  assert.equal(lesson.from, '2026-11-24');
+  assert.equal(lesson.to, '2026-12-27');
+  assert.match(lesson.links[0].url, /85280203453/);
+
+  assert.equal(
+    D.occurrences(lesson, data.SEMESTER).join(','),
+    '2026-11-24,2026-12-01,2026-12-08,2026-12-15,2026-12-22'
+  );
+
+  const monday = data.LESSONS.filter((item) =>
+    item.day === 1 && item.subject === 'Методологія і планування наукових досліджень');
+  assert.equal(monday.length, 0, 'понеділкових занять з методології не лишилося');
+
+  const consultations = data.LESSONS.filter((item) =>
+    item.subject === 'Методологія і планування наукових досліджень' &&
+    item.type === 'consultation');
+  assert.equal(consultations.length, 0, 'консультації замінені практичними');
+});
