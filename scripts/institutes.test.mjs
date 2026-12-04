@@ -197,15 +197,20 @@ test('УДХТУ: практичні Веліченка — щовівторка
   assert.equal(consultations.length, 0, 'консультації замінені практичними');
 });
 
-test('ДІІТ має власний логотип, інші ННІ — типове лого УДХТУ', () => {
-  const diit = institutes.find((item) => item.id === 'diit');
-  assert.ok(diit.logo, 'ДІІТ: немає логотипа');
-  assert.equal(diit.logo.src, 'assets/logo-diit.png');
-  assert.ok(fs.existsSync(diit.logo.src), 'файл логотипа ДІІТ відсутній');
-  assert.ok(diit.logo.alt, 'ДІІТ: немає alt');
+test('ДІІТ і ДМетІ мають власні логотипи, УДХТУ — типове', () => {
+  const logos = {
+    diit: 'assets/logo-diit.png',
+    dmety: 'assets/logo-dmety.png'
+  };
 
-  for (const id of ['udhtu', 'dmety']) {
-    assert.equal(institutes.find((item) => item.id === id).logo, undefined,
-      `${id}: має використовувати типове лого`);
+  for (const [id, src] of Object.entries(logos)) {
+    const institute = institutes.find((item) => item.id === id);
+    assert.ok(institute.logo, `${id}: немає логотипа`);
+    assert.equal(institute.logo.src, src);
+    assert.ok(fs.existsSync(src), `${id}: файл логотипа відсутній`);
+    assert.ok(institute.logo.alt, `${id}: немає alt`);
   }
+
+  assert.equal(institutes.find((item) => item.id === 'udhtu').logo, undefined,
+    'УДХТУ: має використовувати типове лого');
 });

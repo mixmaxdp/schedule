@@ -384,6 +384,11 @@
       label: 'ДМетІ',
       full: 'ННІ ДМетІ',
       site: 'https://dmeti.ust.edu.ua/',
+      logo: {
+        src: 'assets/logo-dmety.png',
+        alt: 'ДМетІ',
+        title: 'Навчально-науковий інститут «Дніпровський металургійний інститут»'
+      },
       example: 'F3 або G10',
       source: SOURCE,
       data: DMETI
