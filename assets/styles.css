@@ -1722,6 +1722,100 @@ main {
   }
 }
 
+/* ---------- попередній перегляд / вибір ННІ ---------- */
+
+.preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 24px;
+  background: color-mix(in srgb, var(--accent) 24%, #1a1500);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.preview-banner strong {
+  color: var(--accent);
+}
+
+.preview-banner a {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.preview-banner a:hover,
+.preview-banner a:focus-visible {
+  color: var(--accent);
+}
+
+.nni {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 26px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.nni__label {
+  padding: 0 10px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(238, 244, 255, 0.66);
+}
+
+.nni__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(238, 244, 255, 0.82);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.nni__btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.nni__btn.is-active {
+  background: var(--accent);
+  color: #1a1500;
+}
+
+.nni__btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .nni {
+    display: flex;
+    width: 100%;
+  }
+
+  .nni__btn {
+    flex: 1;
+    padding: 7px 8px;
+  }
+}
+
 /* ---------- print ---------- */
 
 @media print {
@@ -1733,7 +1827,9 @@ main {
   .result__bar .btn,
   .week-nav,
   .card__cta,
-  .modal {
+  .modal,
+  .preview-banner,
+  .nni {
     display: none !important;
   }
 
