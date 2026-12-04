@@ -173,6 +173,11 @@ code {
   object-fit: contain;
 }
 
+/* Герб ДМетІ трохи менший, щоб навколо лишалося більше білого поля. */
+.brand__logo img[data-logo="dmety"] {
+  padding: 4px;
+}
+
 @media (prefers-color-scheme: dark) {
   .brand__logo {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 1px 4px rgba(0, 0, 0, 0.5);

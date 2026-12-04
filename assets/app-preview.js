@@ -120,6 +120,7 @@
       el.brandLogo.src = (window.SCHEDULE_BASE || '') + logo.src;
       el.brandLogo.alt = logo.alt;
       el.brandLogo.title = logo.title;
+      el.brandLogo.setAttribute('data-logo', institute.id);
     }
 
     if (el.sourceLink) {
