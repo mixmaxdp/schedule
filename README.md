@@ -283,6 +283,7 @@ Schedule/
 │   ├── styles.css        design system, dark mode, responsive, print styles
 │   ├── logo-udhtu.png    УДХТУ seal, white background keyed out for the header chip
 │   ├── logo-udunt.png    УДУНТ seal, trimmed and scaled for the header chip
+│   ├── logo-diit.png     ДІІТ mark, shown when the ДІІТ institute is selected
 │   ├── data.js           SEMESTER, SLOTS, GROUPS, LESSONS, Zoom/Classroom links (УДХТУ)
 │   ├── data-institutes.js  ДМетІ + ДІІТ data and the three-institute registry
 │   ├── alerts.js         generated air-alert history (do not edit by hand)
@@ -328,6 +329,7 @@ institutes. `test/index.html` is the QA surface for the whole three-institute fe
 The ННІ selector defaults to УДХТУ. Each institute keeps its own last selected
 specialty (`udhtu-group`, `udhtu-group-dmety`, `udhtu-group-diit`). URLs are shareable:
 `test/index.html#dmety/F3`, `test/index.html#diit/J7`; old `index.html#G3`-style links still work.
+When ДІІТ is selected, the header swaps the УДХТУ mark for the ДІІТ logo.
 
 The two new timetables come from
 `source/Розклад_занять_1_семестр_2026_2027_ДМетІ_ДІІТ.pdf`. Its colour coding was

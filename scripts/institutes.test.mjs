@@ -196,3 +196,16 @@ test('УДХТУ: практичні Веліченка — щовівторка
     item.type === 'consultation');
   assert.equal(consultations.length, 0, 'консультації замінені практичними');
 });
+
+test('ДІІТ має власний логотип, інші ННІ — типове лого УДХТУ', () => {
+  const diit = institutes.find((item) => item.id === 'diit');
+  assert.ok(diit.logo, 'ДІІТ: немає логотипа');
+  assert.equal(diit.logo.src, 'assets/logo-diit.png');
+  assert.ok(fs.existsSync(diit.logo.src), 'файл логотипа ДІІТ відсутній');
+  assert.ok(diit.logo.alt, 'ДІІТ: немає alt');
+
+  for (const id of ['udhtu', 'dmety']) {
+    assert.equal(institutes.find((item) => item.id === id).logo, undefined,
+      `${id}: має використовувати типове лого`);
+  }
+});

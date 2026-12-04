@@ -393,6 +393,11 @@
       label: 'ДІІТ',
       full: 'ННІ ДІІТ',
       site: 'https://diit.ust.edu.ua/',
+      logo: {
+        src: 'assets/logo-diit.png',
+        alt: 'ДІІТ',
+        title: 'Навчально-науковий інститут «Дніпровський інститут інфраструктури та транспорту»'
+      },
       example: 'J7 або B10',
       source: SOURCE,
       data: DIIT

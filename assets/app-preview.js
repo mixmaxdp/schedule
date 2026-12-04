@@ -12,6 +12,12 @@
   var C = window.ScheduleCalendar;
   var ALERTS = window.ALERTS || { days: {} };
 
+  var DEFAULT_LOGO = {
+    src: 'assets/logo-udhtu.png',
+    alt: 'УДХТУ',
+    title: 'Український державний хіміко-технологічний університет'
+  };
+
   var TYPE_META = {
     lecture: { label: 'Лекція', cls: 'is-lecture' },
     practical: { label: 'Практичні', cls: 'is-practical' },
@@ -107,6 +113,13 @@
     if (el.nniLink) {
       el.nniLink.textContent = institute.full;
       el.nniLink.href = institute.site;
+    }
+
+    if (el.brandLogo) {
+      var logo = institute.logo || DEFAULT_LOGO;
+      el.brandLogo.src = (window.SCHEDULE_BASE || '') + logo.src;
+      el.brandLogo.alt = logo.alt;
+      el.brandLogo.title = logo.title;
     }
 
     if (el.sourceLink) {
@@ -1010,6 +1023,7 @@
     el.empty = document.getElementById('empty');
     el.emptyBody = document.getElementById('emptyBody');
     el.nniLink = document.getElementById('nniLink');
+    el.brandLogo = document.getElementById('brandLogo');
     el.sourceLink = document.getElementById('sourceLink');
     el.sourceText = document.getElementById('sourceText');
     el.nniButtons = document.querySelectorAll('[data-nni]');
