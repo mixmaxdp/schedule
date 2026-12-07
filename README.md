@@ -101,6 +101,8 @@ centralised in `assets/data.js` so they are easy to correct.
    separate column.
 6. **Teacher names and academic titles** are copied from the PDF as written. Short names on
    cards are derived as `Прізвище І. Б.`.
+7. **English ends early.** The last class with Савченко О. В. is **30.11.2026**; from 07.12
+   it is not scheduled. Earlier weeks still show it.
 
 ## Interface notes
 

@@ -214,3 +214,15 @@ test('ДІІТ і ДМетІ мають власні логотипи, УДХТ�
   assert.equal(institutes.find((item) => item.id === 'udhtu').logo, undefined,
     'УДХТУ: має використовувати типове лого');
 });
+
+test('УДХТУ: англійська Савченка завершується 30.11', () => {
+  const data = dataOf('udhtu');
+  const lesson = data.LESSONS.find((item) => item.id === 'eng-a');
+  assert.ok(lesson, 'немає заняття Савченка');
+  assert.equal(lesson.to, '2026-11-30');
+
+  const dates = D.occurrences(lesson, data.SEMESTER);
+  assert.equal(dates.at(-1), '2026-11-30');
+  assert.ok(dates.every((date) => date <= '2026-11-30'),
+    'після 30.11 занять Савченка бути не має');
+});
