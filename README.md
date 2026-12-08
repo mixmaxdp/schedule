@@ -279,8 +279,8 @@ One-time setup for the mirror (GitHub UI; the `gh` CLI is not required):
 
 ```
 Schedule/
-├── index.html            live page: УДХТУ only, unchanged by the three-institute work
-├── test/index.html       QA page: ННІ selector (УДХТУ / ДМетІ / ДІІТ), noindex
+├── index.html            live page: all three ННІ, default УДХТУ
+├── test/index.html       noindex QA copy of the live page
 ├── assets/
 │   ├── styles.css        design system, dark mode, responsive, print styles
 │   ├── logo-udhtu.png    УДХТУ seal, white background keyed out for the header chip
@@ -293,8 +293,8 @@ Schedule/
 │   ├── live-alerts.js    live status strip: Worker snapshot with mirror fallback, 60 s refresh
 │   ├── dates.js          occurrence generation, parity, Ukrainian date formatting
 │   ├── calendar.js       Google/Outlook URLs, .ics builder, Kyiv DST handling
-│   ├── app.js            live page: selection state, grid, agenda, modal, hash routing
-│   └── app-preview.js    QA page: same UI plus the ННІ selector and per-ННІ storage
+│   ├── app.js            shared UI: ННІ selector, selection state, grid, agenda, modal
+│   └── app-preview.js    compatibility shim for cached QA pages (loads app.js)
 ├── shared/
 │   └── alerts-snapshot.mjs    city → raion → oblast resolution shared by CLI and Worker
 ├── cloudflare/
@@ -320,20 +320,23 @@ Schedule/
 so the two files never duplicate the same timetable. Everything else is presentation and
 date arithmetic; `assets/alerts.js` is generated from an external dataset.
 
-## Three institutes and the QA page
+## Three institutes
 
-`index.html` still serves **УДХТУ only** and is byte-for-byte unaffected by the new
-institutes. `test/index.html` is the QA surface for the whole three-institute feature:
+`index.html` serves all three institutes from one registry:
 
 - **УДХТУ** — reads `assets/data.js` exactly as before;
 - **ДМетІ** — `C1, F3, G1, G4, G8, G9, G10, G11`;
 - **ДІІТ** — `B10, C1, D3, F3, G4, G19, J7`.
 
-The ННІ selector defaults to УДХТУ. Each institute keeps its own last selected
+The ННІ selector starts on УДХТУ for a first visit and remembers the last chosen
+institute after that. Each institute keeps its own last selected
 specialty (`udhtu-group`, `udhtu-group-dmety`, `udhtu-group-diit`). URLs are shareable:
-`test/index.html#dmety/F3`, `test/index.html#diit/J7`; old `index.html#G3`-style links still work.
+`index.html#dmety/F3`, `index.html#diit/J7`; old `index.html#G3`-style links still work.
 When ДІІТ or ДМетІ is selected, the header swaps the УДХТУ mark for that
 institute's logo; УДХТУ keeps the original mark.
+
+`test/index.html` is an optional noindex copy of the same page for UAT. It loads the
+same `data.js`, `data-institutes.js` and `app.js`, so the two pages cannot drift apart.
 
 The two new timetables come from
 `source/Розклад_занять_1_семестр_2026_2027_ДМетІ_ДІІТ.pdf`. Its colour coding was
@@ -347,9 +350,7 @@ white = shared by both. The Tuesday 16:00 slot is split — ДМетІ on the nu
 > is the **denominator**. If the new institutes count from the numerator, swap the two
 > `parity` values on `dmety-it-tue-num` and `diit-it-tue-den` in `assets/data-institutes.js`.
 
-**Promotion:** after UAT, copy the `data-nni` selector markup from `test/index.html` into
-`index.html`, switch the scripts to `data-institutes.js` + `app-preview.js`, and keep
-`index.html`'s default state on УДХТУ. Do not change the live page before that confirmation.
+The three-institute UI was promoted to `index.html` on 08.12.2026.
 
 ## Updating the schedule
 
@@ -393,8 +394,8 @@ white = shared by both. The Tuesday 16:00 slot is split — ДМетІ on the nu
 - The ДМетІ / ДІІТ PDF has no approval date, no student counts and no Zoom link for the
   Monday ДМетІ Philosophy lecture. The page therefore shows «—» for students, and that one
   Zoom link is marked as borrowed from the lecturer's УДХТУ seminar — confirm it before class.
-- The new institute timetable is still on `test/index.html`. It is not part of the live
-  `index.html` until the owner confirms UAT.
+- The ДМетІ / ДІІТ timetables are live on `index.html`. The only open item is the
+  numerator/denominator assumption described above; confirm it with the відділ аспірантури.
 - Calendar links assume the browser's locale can open the respective service; the `.ics`
   file is the most portable option.
 
@@ -434,8 +435,9 @@ white = shared by both. The Tuesday 16:00 slot is split — ДМетІ on the nu
 - Three institutes: `node --test scripts/institutes.test.mjs` validates the registry, unique
   group codes, lesson fields, every lesson producing occurrences inside its period and parity,
   no time overlaps in ДМетІ / ДІІТ, the Tuesday 16:00 split (ДМетІ numerator, ДІІТ denominator),
-  and that shared lectures match in both institutes. A headless-browser pass on `test/index.html`
+  and that shared lectures match in both institutes. A headless-browser pass on `index.html`
   covers УДХТУ / ДМетІ / ДІІТ selection, chips and title updates, `#dmety/F3` and `#diit/J7`
-  deep links, the numerator week showing the ДМетІ practical and hiding the ДІІТ one,
-  the modal's 3 calendar buttons and 0 px shift on date selection, and per-institute `.ics`
-  filenames.
+  deep links, legacy `#G3` links, the numerator week showing the ДМетІ practical and hiding
+  the ДІІТ one, the modal's 3 calendar buttons (above the fold and 0 px shift on date
+  selection at 1280 px and 390 px), per-institute `.ics` files, dark mode, print, `file://`
+  loading and no horizontal overflow.

@@ -1459,9 +1459,18 @@ main {
 }
 
 .modal__hint {
+  display: grid;
   font-size: 12.5px;
   color: var(--muted);
   margin-bottom: 8px;
+}
+
+.modal__hint-text {
+  grid-area: 1 / 1;
+}
+
+.modal__hint-text.is-hidden {
+  visibility: hidden;
 }
 
 /* ---------- calendar buttons ---------- */

@@ -2,10 +2,21 @@
 (function () {
   'use strict';
 
-  var S = window.SCHEDULE;
+  /* Основна сторінка підключає data-institutes.js, тому INSTITUTES містить
+     три ННІ, а S вказує на активний. Якщо реєстру немає (старі закешовані
+     копії), усе працює як раніше з window.SCHEDULE. */
+  var INSTITUTES = window.SCHEDULE_INSTITUTES || null;
+  var activeInstitute = INSTITUTES ? INSTITUTES[0] : null;
+  var S = activeInstitute ? activeInstitute.data : window.SCHEDULE;
   var D = window.ScheduleDates;
   var C = window.ScheduleCalendar;
   var ALERTS = window.ALERTS || { days: {} };
+
+  var DEFAULT_LOGO = {
+    src: 'assets/logo-udhtu.png',
+    alt: 'УДХТУ',
+    title: 'Український державний хіміко-технологічний університет'
+  };
 
   var TYPE_META = {
     lecture: { label: 'Лекція', cls: 'is-lecture' },
@@ -28,6 +39,7 @@
   };
 
   var state = {
+    institute: activeInstitute ? activeInstitute.id : null,
     selection: null,
     dates: new Map(),
     modal: null,
@@ -38,6 +50,143 @@
   };
 
   var el = {};
+
+  /* ---------- ННІ ---------- */
+
+  function instituteById(id) {
+    if (!INSTITUTES) return null;
+    for (var i = 0; i < INSTITUTES.length; i += 1) {
+      if (INSTITUTES[i].id === id) return INSTITUTES[i];
+    }
+    return null;
+  }
+
+  function activeId() {
+    return activeInstitute ? activeInstitute.id : 'udhtu';
+  }
+
+  function storageKey(id) {
+    return id === 'udhtu' ? 'udhtu-group' : 'udhtu-group-' + id;
+  }
+
+  function storedGroupFor(id) {
+    try {
+      return localStorage.getItem(storageKey(id));
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /* #G3 — старі посилання УДХТУ; #dmety/C1 — ННІ + код; #dmety — лише ННІ. */
+  function parseHash(raw) {
+    var value = String(raw || '').replace(/^#/, '');
+    if (!value) return null;
+
+    var slash = value.indexOf('/');
+    if (slash > 0) {
+      var id = value.slice(0, slash);
+      if (!instituteById(id)) return null;
+      return { institute: id, key: value.slice(slash + 1) };
+    }
+
+    if (instituteById(value)) return { institute: value, key: '' };
+    return { institute: 'udhtu', key: value };
+  }
+
+  function hashForSelection(selection) {
+    return activeId() === 'udhtu'
+      ? '#' + selection.key
+      : '#' + activeId() + '/' + selection.key;
+  }
+
+  function emptyBodyHtml(institute) {
+    var codes = institute.data.GROUPS.map(function (group) { return group.label; }).join(', ');
+    var extra = institute.id === 'udhtu'
+      ? ' Якщо ви другокурсник напряму «Агрономія», оберіть «Н1 · ІІ курс».'
+      : '';
+    return 'Коди спеціальностей — у шапці розкладу: <strong>' + codes + '</strong>.' + extra;
+  }
+
+  function updateInstituteChrome(institute) {
+    document.title = 'Розклад занять · аспіранти І курсу · ' + institute.full + ' 2026/2027';
+
+    if (el.nniLink) {
+      el.nniLink.textContent = institute.full;
+      el.nniLink.href = institute.site;
+    }
+
+    if (el.brandLogo) {
+      var logo = institute.logo || DEFAULT_LOGO;
+      el.brandLogo.src = (window.SCHEDULE_BASE || '') + logo.src;
+      el.brandLogo.alt = logo.alt;
+      el.brandLogo.title = logo.title;
+      el.brandLogo.setAttribute('data-logo', institute.id);
+    }
+
+    if (el.sourceLink) {
+      el.sourceLink.href = encodeURI((window.SCHEDULE_BASE || '') + institute.source.url);
+    }
+    if (el.sourceText) {
+      el.sourceText.textContent = ': «' + institute.source.title + '», ' +
+        institute.source.approved + '. ';
+    }
+
+    if (el.emptyBody) {
+      el.emptyBody.innerHTML = emptyBodyHtml(institute);
+    }
+
+    Array.prototype.forEach.call(el.nniButtons || [], function (button) {
+      var active = button.getAttribute('data-nni') === institute.id;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function setInstitute(id, options) {
+    var next = instituteById(id);
+    if (!next) return;
+    options = options || {};
+
+    activeInstitute = next;
+    S = next.data;
+    state.institute = next.id;
+    state.selection = null;
+    state.dates.clear();
+    state.weeks = null;
+    state.lessons = null;
+    state.modal = null;
+
+    try {
+      localStorage.setItem('udhtu-nni', next.id);
+    } catch (error) {
+      /* приватний режим — просто ігноруємо */
+    }
+
+    updateInstituteChrome(next);
+    renderChips();
+    fillDatalist();
+
+    el.input.value = '';
+    el.hint.classList.remove('is-error');
+    el.result.hidden = true;
+    el.empty.hidden = false;
+
+    if (options.silent) return;
+
+    var stored = storedGroupFor(next.id);
+    if (stored && resolveSelection(stored)) {
+      applySelection(stored, false);
+      return;
+    }
+
+    el.hint.textContent = 'Введіть код спеціальності з шапки розкладу — наприклад ' +
+      next.example + '.';
+
+    var hash = next.id === 'udhtu' ? '' : '#' + next.id;
+    if (window.location.hash !== hash) {
+      history.replaceState(null, '', hash || (window.location.pathname + window.location.search));
+    }
+  }
 
   /* ---------- утиліти ---------- */
 
@@ -405,8 +554,8 @@
       '</div>',
       '<div class="stat">',
       '<span class="stat__label">Аспірантів</span>',
-      '<strong class="stat__value">' + (students || selection.group.students) + '</strong>',
-      '<span class="stat__hint">денна форма</span>',
+      '<strong class="stat__value">' + (students == null ? '—' : students) + '</strong>',
+      '<span class="stat__hint">' + (students == null ? 'немає даних у PDF' : 'денна форма') + '</span>',
       '</div>',
       '<div class="stat">',
       '<span class="stat__label">Дисциплін</span>',
@@ -445,7 +594,9 @@
 
     wrap.querySelector('.btn--ics').addEventListener('click', function () {
       var suffix = dates.length === 1 ? dates[0] : 'cycle';
-      C.download('udhtu-' + lesson.id + '-' + suffix + '.ics', C.lessonICS(lesson, dates));
+      /* id нових ННІ вже починається з їхнього ідентифікатора — не дублюємо. */
+      var prefix = lesson.id.indexOf(activeId() + '-') === 0 ? '' : activeId() + '-';
+      C.download(prefix + lesson.id + '-' + suffix + '.ics', C.lessonICS(lesson, dates));
     });
 
     return wrap;
@@ -525,11 +676,18 @@
       parts.push('<p class="note">' + lesson.note + '</p>');
     }
 
-    parts.push('<p class="modal__hint">' + (selectedDate
-      ? 'Обрано одне заняття — кнопки нижче додадуть лише його *'
-      : 'Кнопки нижче додадуть увесь цикл (' + allDates.length + ' ' +
-        plural(allDates.length, 'заняття', 'заняття', 'занять') +
-        '), або оберіть потрібну дату, щоб додати тільки її *') + '</p>');
+    /* Обидва тексти стоять в одній комірці сітки, тому висота підказки
+       дорівнює довшому з них і кнопки календаря не зміщуються при виборі дати. */
+    parts.push('<p class="modal__hint" aria-live="polite">' +
+      '<span class="modal__hint-text' + (selectedDate ? ' is-hidden' : '') +
+      '" data-hint="cycle"' + (selectedDate ? ' aria-hidden="true"' : '') + '>' +
+      'Кнопки нижче додадуть увесь цикл (' + allDates.length + ' ' +
+      plural(allDates.length, 'заняття', 'заняття', 'занять') +
+      '), або оберіть потрібну дату, щоб додати тільки її *</span>' +
+      '<span class="modal__hint-text' + (selectedDate ? '' : ' is-hidden') +
+      '" data-hint="single"' + (selectedDate ? '' : ' aria-hidden="true"') + '>' +
+      'Обрано одне заняття — кнопки нижче додадуть лише його *</span>' +
+      '</p>');
 
     var holder = document.createElement('div');
     holder.innerHTML = parts.join('');
@@ -622,11 +780,19 @@
 
     var hint = el.modalBody.querySelector('.modal__hint');
     if (hint) {
-      hint.textContent = selected
-        ? 'Обрано одне заняття — кнопки нижче додадуть лише його *'
-        : 'Кнопки нижче додадуть увесь цикл (' + allDates.length + ' ' +
-          plural(allDates.length, 'заняття', 'заняття', 'занять') +
-          '), або оберіть потрібну дату, щоб додати тільки її *';
+      var cycleHint = hint.querySelector('[data-hint="cycle"]');
+      var singleHint = hint.querySelector('[data-hint="single"]');
+      if (cycleHint && singleHint) {
+        cycleHint.classList.toggle('is-hidden', !!selected);
+        singleHint.classList.toggle('is-hidden', !selected);
+        if (selected) {
+          cycleHint.setAttribute('aria-hidden', 'true');
+          singleHint.removeAttribute('aria-hidden');
+        } else {
+          cycleHint.removeAttribute('aria-hidden');
+          singleHint.setAttribute('aria-hidden', 'true');
+        }
+      }
     }
 
     var cal = el.modalBody.querySelector('.cal');
@@ -717,6 +883,12 @@
         (selection.variant.note ? ' · ' + selection.variant.note : '')
       : selection.group.label + ' · ' + selection.group.specialty;
 
+    try {
+      localStorage.setItem(storageKey(activeId()), selection.key);
+    } catch (error) {
+      /* приватний режим — просто ігноруємо */
+    }
+
     el.input.value = displayLabel(selection);
 
     Array.prototype.forEach.call(el.chips.querySelectorAll('.chip'), function (chip) {
@@ -725,8 +897,9 @@
       chip.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
-    if (window.location.hash !== '#' + selection.key) {
-      history.replaceState(null, '', '#' + selection.key);
+    var nextHash = hashForSelection(selection);
+    if (window.location.hash !== nextHash) {
+      history.replaceState(null, '', nextHash);
     }
 
     el.empty.hidden = true;
@@ -821,7 +994,7 @@
       var entries = lessons.map(function (lesson) {
         return { lesson: lesson, dates: datesFor(lesson) };
       });
-      C.download('udhtu-rozklad-' + selection.key + '.ics', C.scheduleICS(entries));
+      C.download(activeId() + '-rozklad-' + selection.key + '.ics', C.scheduleICS(entries));
     };
 
     if (shouldScroll) {
@@ -864,12 +1037,24 @@
     el.modal = document.getElementById('modal');
     el.modalBody = document.getElementById('modalBody');
     el.empty = document.getElementById('empty');
+    el.emptyBody = document.getElementById('emptyBody');
+    el.nniLink = document.getElementById('nniLink');
+    el.brandLogo = document.getElementById('brandLogo');
+    el.sourceLink = document.getElementById('sourceLink');
+    el.sourceText = document.getElementById('sourceText');
+    el.nniButtons = document.querySelectorAll('[data-nni]');
   }
 
   function bindEvents() {
     document.getElementById('picker').addEventListener('submit', function (event) {
       event.preventDefault();
       applySelection(el.input.value.trim(), true);
+    });
+
+    Array.prototype.forEach.call(el.nniButtons || [], function (button) {
+      button.addEventListener('click', function () {
+        setInstitute(button.getAttribute('data-nni'));
+      });
     });
 
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (node) {
@@ -891,40 +1076,88 @@
     });
 
     window.addEventListener('hashchange', function () {
-      if (window.location.hash.length > 1) {
-        applySelection(window.location.hash.slice(1), true);
+      var next = parseHash(window.location.hash);
+      if (!next) return;
+
+      if (INSTITUTES && next.institute !== activeId()) {
+        var institute = instituteById(next.institute);
+        if (!institute) return;
+        activeInstitute = institute;
+        S = institute.data;
+        state.institute = institute.id;
+        state.selection = null;
+        state.dates.clear();
+        state.weeks = null;
+        state.lessons = null;
+        state.modal = null;
+        updateInstituteChrome(institute);
+        renderChips();
+        fillDatalist();
+        el.input.value = '';
+        el.hint.classList.remove('is-error');
+        el.result.hidden = true;
+        el.empty.hidden = false;
+        try {
+          localStorage.setItem('udhtu-nni', institute.id);
+        } catch (error) {
+          /* приватний режим — просто ігноруємо */
+        }
       }
+
+      if (next.key) {
+        applySelection(next.key, true);
+        return;
+      }
+
+      el.input.value = '';
+      el.result.hidden = true;
+      el.empty.hidden = false;
+      el.hint.textContent = 'Введіть код спеціальності з шапки розкладу — наприклад ' +
+        (activeInstitute ? activeInstitute.example : 'G3, E3 або Н1') + '.';
     });
   }
 
   function init() {
     cacheElements();
+
+    var parsed = parseHash(window.location.hash);
+    var storedInstitute = null;
+    try {
+      storedInstitute = localStorage.getItem('udhtu-nni');
+    } catch (error) {
+      storedInstitute = null;
+    }
+
+    if (INSTITUTES) {
+      var startId = parsed && parsed.institute
+        ? parsed.institute
+        : (instituteById(storedInstitute) ? storedInstitute : activeId());
+      activeInstitute = instituteById(startId) || activeInstitute;
+      S = activeInstitute.data;
+      state.institute = activeInstitute.id;
+    }
+
+    if (activeInstitute) updateInstituteChrome(activeInstitute);
     renderChips();
     fillDatalist();
     bindEvents();
 
-    var stored = null;
-    try {
-      stored = localStorage.getItem('udhtu-group');
-    } catch (error) {
-      stored = null;
-    }
-
-    var initial = window.location.hash.length > 1
-      ? window.location.hash.slice(1)
-      : (stored || '');
+    var initial = parsed && parsed.key
+      ? parsed.key
+      : (storedGroupFor(activeId()) || '');
 
     if (initial) {
       applySelection(initial, false);
     } else {
-      el.hint.textContent = 'Введіть код спеціальності з шапки розкладу — наприклад G3, E3 або Н1.';
+      el.hint.textContent = 'Введіть код спеціальності з шапки розкладу — наприклад ' +
+        (activeInstitute ? activeInstitute.example : 'G3, E3 або Н1') + '.';
     }
 
     el.input.addEventListener('change', function () {
       var found = resolveSelection(el.input.value);
       if (!found) return;
       try {
-        localStorage.setItem('udhtu-group', found.key);
+        localStorage.setItem(storageKey(activeId()), found.key);
       } catch (error) {
         /* приватний режим — просто ігноруємо */
       }
