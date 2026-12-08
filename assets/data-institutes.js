@@ -51,11 +51,11 @@
     { code: 'C1', label: 'C1', specialty: 'Економіка', field: 'Соціальні науки, журналістика та інформація', students: null },
     { code: 'F3', label: 'F3', specialty: 'Комп’ютерні науки', field: 'Інформаційні технології', students: null },
     { code: 'G1', label: 'G1', specialty: 'Хімічні технології та інженерія', field: 'Інженерія, виробництво та будівництво', students: null },
-    { code: 'G4', label: 'G4', specialty: 'Енерговиробництво (за спеціалізацією)', field: 'Інженерія, виробництво та будівництво', students: null },
+    { code: 'G4', label: 'G4', specialty: 'Енерговиробництво', field: 'Інженерія, виробництво та будівництво', students: null },
     { code: 'G8', label: 'G8', specialty: 'Матеріалознавство', field: 'Інженерія, виробництво та будівництво', students: null },
     { code: 'G9', label: 'G9', specialty: 'Прикладна механіка', field: 'Інженерія, виробництво та будівництво', students: null },
     { code: 'G10', label: 'G10', specialty: 'Металургія', field: 'Інженерія, виробництво та будівництво', students: null },
-    { code: 'G11', label: 'G11', specialty: 'Машинобудування (за спеціалізаціями)', field: 'Інженерія, виробництво та будівництво', students: null }
+    { code: 'G11', label: 'G11', specialty: 'Машинобудування', field: 'Інженерія, виробництво та будівництво', students: null }
   ];
 
   var DIIT_GROUPS = [
@@ -63,7 +63,7 @@
     { code: 'C1', label: 'C1', specialty: 'Економіка', field: 'Соціальні науки, журналістика та інформація', students: null },
     { code: 'D3', label: 'D3', specialty: 'Менеджмент', field: 'Бізнес, адміністрування та право', students: null },
     { code: 'F3', label: 'F3', specialty: 'Комп’ютерні науки', field: 'Інформаційні технології', students: null },
-    { code: 'G4', label: 'G4', specialty: 'Енерговиробництво (за спеціалізацією)', field: 'Інженерія, виробництво та будівництво', students: null },
+    { code: 'G4', label: 'G4', specialty: 'Енерговиробництво', field: 'Інженерія, виробництво та будівництво', students: null },
     { code: 'G19', label: 'G19', specialty: 'Будівництво та цивільна інженерія', field: 'Інженерія, виробництво та будівництво', students: null },
     { code: 'J7', label: 'J7', specialty: 'Залізничний транспорт', field: 'Транспорт та послуги', students: null }
   ];
