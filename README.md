@@ -320,6 +320,14 @@ Schedule/
 so the two files never duplicate the same timetable. Everything else is presentation and
 date arithmetic; `assets/alerts.js` is generated from an external dataset.
 
+## Analytics
+
+The live `index.html` includes a cookieless [GoatCounter](https://www.goatcounter.com/)
+visitor counter for the `mixmax` site (`https://mixmax.goatcounter.com/count`). It sets no
+cookies and needs no consent banner. The `test/index.html` QA mirror is not tracked, and
+GoatCounter ignores `localhost` and `file://` loads by default. To opt a browser out, load
+the page with `#toggle-goatcounter` (or set `localStorage.skipgc = 't'`).
+
 ## Three institutes
 
 `index.html` serves all three institutes from one registry:
