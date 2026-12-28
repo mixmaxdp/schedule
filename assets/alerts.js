@@ -8,8 +8,8 @@ window.ALERTS = {
   "source": "Vadimkin/ukrainian-air-raid-sirens-dataset (volunteer / eTryvoga)",
   "sourceUrl": "https://raw.githubusercontent.com/Vadimkin/ukrainian-air-raid-sirens-dataset/main/datasets/volunteer_data_uk.csv",
   "license": "MIT",
-  "updated": "2026-12-27T06:14:18.000Z",
-  "through": "2026-12-27T06:14:18.000Z",
+  "updated": "2026-12-28T07:09:28.000Z",
+  "through": "2026-12-28T07:09:28.000Z",
   "window": [
     "07:00",
     "18:00"
@@ -577,6 +577,10 @@ window.ALERTS = {
       [
         420,
         495
+      ],
+      [
+        526,
+        1080
       ]
     ]
   }
